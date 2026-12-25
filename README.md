@@ -27,7 +27,7 @@ Bearer token. Nothing in this repository points at a particular service.
    carrying the links instead of the photos, posted to the webhook. See
    "Where the photos go".
 7. A password-protected page on the local network shows the live picture and
-   status for a phone on the same hotspot. Do not forward that port to the internet.
+   status for a phone on the same Wi-Fi network. Do not forward that port to the internet.
 
 ## Hardware
 
@@ -88,8 +88,8 @@ AHD-to-USB capture device instead.
 
 ## Setup on the Pi
 
-1. Flash 64-bit Raspberry Pi OS to the card, boot, and connect the Pi to the
-   phone hotspot.
+1. Flash 64-bit Raspberry Pi OS to the card, boot, and connect the Pi to
+   your Wi-Fi (or a phone hotspot when out of range).
 2. Download the project to `/opt/fishcam`:
 
 ```bash

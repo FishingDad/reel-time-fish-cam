@@ -1,8 +1,8 @@
 """Phone view: a tiny password-protected web page showing the live picture and status.
 
-It listens on the Pi's own network (the phone hotspot LAN). It is not exposed to
+It listens on the Pi's own network (your home Wi-Fi or a phone hotspot). It is not exposed to
 the public internet unless someone forwards a port, which should not be done.
-HTTP Basic auth over plain HTTP is fine on a private hotspot, not on the internet.
+HTTP Basic auth over plain HTTP is fine on a private network, not on the internet.
 """
 from __future__ import annotations
 
