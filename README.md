@@ -90,7 +90,14 @@ AHD-to-USB capture device instead.
 
 1. Flash 64-bit Raspberry Pi OS to the card, boot, and connect the Pi to the
    phone hotspot.
-2. Copy this folder to `/opt/fishcam`.
+2. Download the project to `/opt/fishcam`:
+
+```bash
+sudo apt install -y git
+sudo git clone https://github.com/FishingDad/reel-time-fish-cam.git /opt/fishcam
+sudo chown -R "$USER" /opt/fishcam
+```
+
 3. Install:
 
 ```bash
