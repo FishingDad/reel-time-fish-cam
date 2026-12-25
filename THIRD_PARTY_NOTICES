@@ -1,0 +1,59 @@
+Third-party notices
+===================
+
+This project is licensed under the GNU Affero General Public License v3.0
+(see LICENSE). The components below keep their own licences.
+
+
+1. Fish detector weights: models/yolov8n_fish_gray.onnx
+---------------------------------------------------------
+Source weights: akridge/yolo8-fish-detector-grayscale
+  https://huggingface.co/akridge/yolo8-fish-detector-grayscale
+  File: yolov8n_fish_trained.pt, YOLOv8n, one class ("fish"), trained at 416x416
+  on grayscale underwater imagery.
+
+The model card's LICENSE says:
+
+  Software code created by U.S. Government employees is not subject to
+  copyright in the United States (17 U.S.C. §105). The United States/Department
+  of Commerce reserve all rights to seek and obtain copyright protection in
+  countries other than the United States for Software authored in its entirety
+  by the Department of Commerce. To this end, the Department of Commerce hereby
+  grants to Recipient a royalty-free, nonexclusive license to use, copy, and
+  create derivative works of the Software outside of the United States.
+
+Training data: akridge/MOUSS_fish_imagery_dataset_grayscale_small
+  https://huggingface.co/datasets/akridge/MOUSS_fish_imagery_dataset_grayscale_small
+  Card states: "License: Public Domain (NOAA Open Data)".
+  Curated by the Pacific Islands Fisheries Science Center (PIFSC).
+
+Base model and export tool: Ultralytics YOLOv8, AGPL-3.0.
+  https://www.ultralytics.com/license
+  The ONNX file included here was exported with Ultralytics 8.4.257. Its
+  embedded metadata reads: "license: AGPL-3.0 License (https://ultralytics.com/license)".
+  Ultralytics states that using a custom-trained or fine-tuned YOLO model
+  requires the whole project to be open sourced under AGPL-3.0, unless an
+  Ultralytics Enterprise licence is obtained.
+
+The ONNX file is a format conversion of the published weights. It is
+distributed here under AGPL-3.0, together with this notice. The runtime does
+not import Ultralytics; it loads the ONNX file with ONNX Runtime.
+
+
+2. Python libraries installed at setup (not vendored)
+----------------------------------------------------
+onnxruntime        MIT
+opencv-python-headless   Apache-2.0
+numpy              BSD-3-Clause (and 0BSD, MIT, Zlib, CC0-1.0 for bundled parts)
+requests           Apache-2.0
+pillow             MIT-CMU (tests only)
+pytest             MIT (tests only)
+
+These are installed from PyPI by pip. Their licence texts ship with the
+packages.
+
+
+3. Test footage
+---------------
+No footage or photos are included in this repository. Evaluation clips used
+during development stay outside the repository and are not redistributed.

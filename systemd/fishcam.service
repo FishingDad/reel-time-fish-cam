@@ -1,0 +1,20 @@
+[Unit]
+Description=Fish camera detector and alert sender
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=fishcam
+Group=fishcam
+SupplementaryGroups=video
+WorkingDirectory=/opt/fishcam
+EnvironmentFile=-/etc/fishcam/fishcam.env
+ExecStart=/opt/fishcam/.venv/bin/python -m fishcam run --config /etc/fishcam/config.json
+Restart=on-failure
+RestartSec=5
+# Keep captures off the card's home directory
+StateDirectory=fishcam
+
+[Install]
+WantedBy=multi-user.target

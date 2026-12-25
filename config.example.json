@@ -1,0 +1,24 @@
+{
+  "source": "auto",
+  "detector": "auto",
+  "model_path": "models/yolov8n_fish_gray.onnx",
+  "process_fps": 5,
+  "data_dir": "/var/lib/fishcam",
+
+  "webhook_url": "https://YOUR-WEBHOOK-HOST/your/webhook/path",
+  "webhook_key_env": "FISHCAM_WEBHOOK_KEY",
+  "webhook_key": "",
+
+  "alert_image_width": 480,
+  "alert_jpeg_quality": 60,
+  "alert_image_count": 3,
+  "alert_max_body_bytes": 900000,
+
+  "web_enabled": true,
+  "web_bind": "0.0.0.0",
+  "web_port": 8080,
+  "web_user": "fish",
+  "web_password": "",
+
+  "dry_run": false
+}

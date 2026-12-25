@@ -1,0 +1,30 @@
+# Local secrets and machine config
+config.json
+*.env
+.env
+secrets/
+
+# Runtime data: captures, alert queue, logs
+data/
+*.log
+preview.jpg
+dry_run_test_alert.json
+
+# Downloaded footage and photos (not redistributed)
+videos/
+footage/
+samples/
+*.mp4
+*.webm
+*.avi
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# OS
+.DS_Store
