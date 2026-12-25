@@ -61,7 +61,7 @@ def test_send_test_alert_dry_run(tmp_path, capsys):
     cv2.imwrite(str(img), np.full((100, 160, 3), 128, np.uint8))
     rc = main(["--config", str(cfgp), "send-test-alert", "--images", str(img), "--small", "--dry-run"])
     out = capsys.readouterr().out
-    assert rc == 0 and "event_id=TEST-" in out and "nothing sent" in out
+    assert rc == 0 and "event_id=TEST-" in out and "nothing uploaded or sent" in out
 
 
 def test_send_test_alert_refuses_without_key(tmp_path, monkeypatch, capsys):

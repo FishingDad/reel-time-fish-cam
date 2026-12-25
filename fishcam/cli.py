@@ -4,6 +4,7 @@
   python -m fishcam cameras                 list capture devices
   python -m fishcam preview [--source 0]    save preview.jpg from the camera
   python -m fishcam send-test-alert [--images a.jpg b.jpg c.jpg] [--small]
+  python -m fishcam check-image-route [--images a.jpg]   upload one photo, download it, compare (no webhook)
   python -m fishcam flush                   try to send queued alerts now
   python -m fishcam status                  queue counts and clock state
 """
@@ -20,8 +21,9 @@ import time
 from pathlib import Path
 
 import cv2
+import numpy as np
 
-from .alerts import AlertQueue, Sender, build_payload_fitting, new_event_id
+from .alerts import AlertQueue, Sender, build_payload, new_event_id
 from .clock import clock_synced, now_iso
 from .config import load_config
 from .pipeline import Pipeline
@@ -181,6 +183,8 @@ def _sample_images():
 
 
 def cmd_test_alert(args):
+    """Queue one TEST- alert from chosen photos and try to send it through the normal path:
+    upload photos, check each link, then post the short webhook body."""
     cfg = load_config(args.config)
     _setup_logging(cfg.log_level)
     if args.dry_run:
@@ -192,41 +196,91 @@ def cmd_test_alert(args):
     paths = args.images or _sample_images()
     if args.small:
         paths = paths[:1]
-    originals = []
-    for p in paths[:3]:
-        img = cv2.imread(p)
-        if img is None:
+    paths = paths[:3]
+    for p in paths:
+        if cv2.imread(p) is None:
             print(f"cannot read image {p}")
             return 1
-        originals.append((Path(p).name, img))
-    if not originals:
+    if not paths:
         print("no images to send")
         return 1
     synced = clock_synced(cfg.clock_sync_file)
     event = {"event_id": new_event_id(args.prefix), "captured_at": now_iso(),
              "duration_seconds": 0.0, "detector_confidence": 0.0, "clock_synced": synced}
-    payload, size = build_payload_fitting(event, originals, cfg)
-    print(f"event_id={event['event_id']} images={len(payload['images'])} body_bytes={size}")
+    queue = AlertQueue(cfg.data_path())
+    d = queue.enqueue(event, paths)
+    sender = Sender(cfg, queue)
+    images = sender.prepare_images(d, json.loads((d / "event.json").read_text()))
+    print(f"event_id={event['event_id']} images={len(images)} "
+          f"photo_bytes={[len(b) for _, b in images]}")
     if cfg.dry_run:
+        preview = build_payload(event, [(n, f"https://example.invalid/file/{n}") for n, _ in images])
         out = Path(cfg.data_dir) / "dry_run_test_alert.json"
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps(payload))
-        print(f"dry-run: payload written to {out}, nothing sent")
+        out.write_text(json.dumps(preview, indent=2))
+        print(f"dry-run: example payload (placeholder links) written to {out}, nothing uploaded or sent")
         return 0
     if not cfg.webhook_url:
-        print("webhook_url is not set")
+        print(f"webhook_url is not set; event kept in queue at {d}")
         return 1
     if not cfg.resolved_webhook_key():
-        print(f"no webhook key found in {cfg.webhook_key_env} or config; not sending")
+        print(f"no webhook key found in {cfg.webhook_key_env} or config; not sending, event kept in queue at {d}")
         return 1
-    sender = Sender(cfg, AlertQueue(cfg.data_path()))
-    try:
-        status, resp = sender._post(payload)
-    except Exception as e:
-        print(f"send failed: {type(e).__name__}")
+    result = sender.send_dir(d)
+    meta_path = {"sent": queue.sent, "failed": queue.failed}.get(result, queue.queue) / d.name / "event.json"
+    meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
+    for name, up in sorted(meta.get("uploads", {}).items()):
+        print(f"{name}: uploaded={bool(up.get('url'))} verified_same_bytes={up.get('verified')}")
+    print(f"result={result} {sender.last_result}")
+    if result == "sent":
+        print(f"webhook_body_bytes={meta.get('sent_body_bytes')}")
+        return 0
+    if result == "retry":
+        print("kept in the queue; run 'python -m fishcam flush' later to retry")
         return 2
-    print(f"http_status={status} request_body_bytes={size} response_bytes={len(resp.content)}")
-    return 0 if 200 <= status < 300 else 3
+    return 3
+
+
+def cmd_check_image_route(args):
+    """Upload one photo through the image route, download the link, compare bytes. No webhook call."""
+    from .alerts import encode_jpeg, sha256
+    from .imageroute import UploadError, download
+    cfg = load_config(args.config)
+    _setup_logging(cfg.log_level)
+    paths = args.images or _sample_images()
+    if not paths:
+        print("no image given")
+        return 1
+    img = cv2.imread(paths[0])
+    if img is None:
+        print(f"cannot read image {paths[0]}")
+        return 1
+    data = encode_jpeg(img, int(cfg.alert_image_width), int(cfg.alert_jpeg_quality))
+    dec = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR)
+    try:
+        route = Sender(cfg, AlertQueue(cfg.data_path())).route
+        res = route.upload("img1.jpg", data)
+        got = download(res["url"], float(cfg.upload_timeout_seconds))
+    except UploadError as e:
+        print(f"check failed: {e}")
+        return 2
+    except Exception as e:
+        print(f"check failed: {type(e).__name__}")
+        return 2
+    same = got == data
+    print(json.dumps({
+        "route": res["route"],
+        "uploaded_bytes": len(data),
+        "uploaded_size": f"{dec.shape[1]}x{dec.shape[0]}",
+        "uploaded_sha256": sha256(data),
+        "downloaded_bytes": len(got),
+        "downloaded_sha256": sha256(got),
+        "identical": same,
+        "link": res["url"],
+        "link_expires_at": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(res["expires"])),
+        "link_valid_minutes": round((res["expires"] - time.time()) / 60.0, 1),
+    }, indent=2))
+    return 0 if same else 3
 
 
 def cmd_flush(args):
@@ -266,8 +320,11 @@ def main(argv=None):
     t.add_argument("--small", action="store_true", help="one small image")
     t.add_argument("--prefix", default="TEST")
     t.add_argument("--dry-run", action="store_true")
+    c = sub.add_parser("check-image-route", help="upload one photo, download the link, compare bytes; no webhook")
+    c.add_argument("--images", nargs="+")
     sub.add_parser("flush", help="send queued alerts now")
     sub.add_parser("status", help="show queue and clock state")
     args = ap.parse_args(argv)
     return {"run": cmd_run, "cameras": cmd_cameras, "preview": cmd_preview,
-            "send-test-alert": cmd_test_alert, "flush": cmd_flush, "status": cmd_status}[args.cmd](args)
+            "send-test-alert": cmd_test_alert, "check-image-route": cmd_check_image_route,
+            "flush": cmd_flush, "status": cmd_status}[args.cmd](args)

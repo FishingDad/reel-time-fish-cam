@@ -60,11 +60,21 @@ class Config:
     max_capture_mb: int = 4000      # delete oldest visit folders above this size
     min_free_mb: int = 500
 
-    # Alert payload (images sent to the webhook)
-    alert_image_width: int = 480
-    alert_jpeg_quality: int = 60
+    # Alert photos (uploaded through the image route; the webhook gets links)
+    alert_image_width: int = 960
+    alert_jpeg_quality: int = 82
     alert_image_count: int = 3
-    alert_max_body_bytes: int = 900_000  # shrink images if the JSON body would exceed this
+    alert_max_body_bytes: int = 1500   # the webhook body must stay under this
+
+    # Image route: where photos are uploaded so the webhook can carry links
+    image_route: str = "ntfy"          # ntfy
+    ntfy_server: str = "https://ntfy.sh"
+    ntfy_topic: str = ""               # empty = generate a random topic once, saved in data_dir/ntfy_topic
+    ntfy_token_env: str = "FISHCAM_NTFY_TOKEN"
+    ntfy_token: str = ""               # only for a protected or self-hosted ntfy server
+    ntfy_link_lifetime_seconds: float = 10800.0  # used only if the server does not report an expiry
+    link_expiry_margin_seconds: float = 900.0    # re-upload if a link expires sooner than this
+    upload_timeout_seconds: float = 60.0
 
     # Webhook
     webhook_url: str = ""
@@ -95,6 +105,10 @@ class Config:
     def resolved_webhook_key(self) -> str:
         env_val = os.environ.get(self.webhook_key_env, "") if self.webhook_key_env else ""
         return env_val or self.webhook_key or ""
+
+    def resolved_ntfy_token(self) -> str:
+        env_val = os.environ.get(self.ntfy_token_env, "") if self.ntfy_token_env else ""
+        return env_val or self.ntfy_token or ""
 
     def data_path(self) -> Path:
         return Path(self.data_dir).expanduser()

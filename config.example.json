@@ -9,10 +9,17 @@
   "webhook_key_env": "FISHCAM_WEBHOOK_KEY",
   "webhook_key": "",
 
-  "alert_image_width": 480,
-  "alert_jpeg_quality": 60,
+  "image_route": "ntfy",
+  "ntfy_server": "https://ntfy.sh",
+  "ntfy_topic": "",
+  "ntfy_token_env": "FISHCAM_NTFY_TOKEN",
+  "ntfy_token": "",
+  "link_expiry_margin_seconds": 900,
+
+  "alert_image_width": 960,
+  "alert_jpeg_quality": 82,
   "alert_image_count": 3,
-  "alert_max_body_bytes": 900000,
+  "alert_max_body_bytes": 1500,
 
   "web_enabled": true,
   "web_bind": "0.0.0.0",

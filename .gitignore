@@ -28,3 +28,6 @@ __pycache__/
 
 # OS
 .DS_Store
+
+# Photo route topic (random, generated on the Pi)
+ntfy_topic
